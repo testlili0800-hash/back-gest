@@ -1,0 +1,6 @@
+@base = https://nondurably-interzonal-tamie.ngrok-free.dev
+POST  {{base}}/register HTTP/1.1
+Content-Type: application/json
+
+{"name": "restauren", "email": "email@gamil.om", "password": }
+
