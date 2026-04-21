@@ -2,12 +2,12 @@ const express = require('express');
 // Importamos do 'models' (que vai ler o index.js automaticamente e trazer o Product com a conexão certa)
 const { Product } = require('../models'); 
 const authenticateMiddleware = require('../middleware/auth.js');
+const { Op } = require('sequelize');
 
 const router = express.Router();
 
 // Register a new product
 router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
-    // Atualizado para receber os novos campos do PDV
     const { 
         name, price, cost_price, quantity, 
         min_stock, expiration_date, status, barcode, categoryId 
@@ -18,19 +18,54 @@ router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
     }
 
     try {
+        const cleanName = name.trim();
+        const cleanBarcode = barcode ? barcode.trim() : null;
+
+        // 2. 🔍 CRIANDO A LISTA DE VERIFICAÇÃO (OU)
+        // Sempre vamos verificar se o nome já existe
+        const orConditions = [{ name: cleanName }];
+        
+        // Se a pessoa digitou um código de barras, adicionamos ele na lista de verificação
+        if (cleanBarcode) {
+            orConditions.push({ barcode: cleanBarcode });
+        }
+
+        // 3. FAZENDO A BUSCA NO BANCO
+        const existingProduct = await Product.findOne({
+            where: {
+                storeId: req.store.id, // Amarrado à loja!
+                [Op.or]: orConditions  // Busca pelo Nome OU pelo Código de barras
+            }
+        });
+
+        if (existingProduct) {
+            // Se o banco achou alguma coisa, vamos descobrir quem foi o culpado (Nome ou Código?)
+            if (existingProduct.name.toLowerCase() === cleanName.toLowerCase()) {
+                return res.status(400).json({
+                    error: 'Nome já cadastrado',
+                    message: `O produto '${cleanName}' já está cadastrado no seu estoque.`
+                });
+            }
+            if (existingProduct.barcode === cleanBarcode) {
+                return res.status(400).json({
+                    error: 'Código de barras duplicado',
+                    message: `O código de barras ${cleanBarcode} já pertence ao produto: ${existingProduct.name}`
+                });
+            }
+        }
+
+        // 4. Se passou pelas duas verificações, cria o produto!
         const product = await Product.create({
-            name: name.trim(),
+            name: cleanName,
             price: parseFloat(price),
             cost_price: cost_price ? parseFloat(cost_price) : 0.00,
             quantity: parseInt(quantity) || 0,
             min_stock: parseInt(min_stock) || 5,
             expiration_date: expiration_date || null,
             status: status ? status.trim() : 'Ativo',
-            barcode: barcode ? barcode.trim() : null,
+            barcode: cleanBarcode, 
             categoryId: categoryId || null,
             created_at: new Date(),
-            // ⚠️ ATENÇÃO: O seu middleware de auth precisará ser atualizado 
-            // para colocar req.store no lugar de req.restaurant
             storeId: req.store.id 
         });
 
@@ -44,7 +79,6 @@ router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
         });
     }
 });
-
 // List all products for the authenticated store
 router.get('/products', authenticateMiddleware, async (req, res) => {
     try {
@@ -71,10 +105,11 @@ router.put('/products/:id', authenticateMiddleware, async (req, res) => {
     } = req.body;
 
     try {
+        // 1. Verifica se o produto que queremos editar realmente existe
         const product = await Product.findOne({
             where: {
                 id,
-                storeId: req.store.id // Atualizado para storeId
+                storeId: req.store.id
             }
         });
 
@@ -82,7 +117,32 @@ router.put('/products/:id', authenticateMiddleware, async (req, res) => {
             return res.status(404).json({ error: 'Produto não encontrado' });
         }
 
-        // Atualizando os campos
+        // 2. 🔍 VERIFICAÇÃO DE CÓDIGO DE BARRAS (A "Pegadinha" do Update)
+        // Só fazemos a checagem se a pessoa mandou a variável barcode na requisição
+        if (barcode !== undefined) {
+            const cleanBarcode = barcode ? barcode.trim() : null;
+
+            if (cleanBarcode) {
+                const existingProduct = await Product.findOne({
+                    where: {
+                        barcode: cleanBarcode,
+                        storeId: req.store.id,
+                        id: { [Op.ne]: id } // ⚠️ A MÁGICA: "Id Not Equal (Não Igual) ao Id atual"
+                    }
+                });
+
+                if (existingProduct) {
+                    return res.status(400).json({
+                        error: 'Código de barras já cadastrado',
+                        message: `O código de barras ${cleanBarcode} já está em uso pelo produto: ${existingProduct.name}`
+                    });
+                }
+            }
+            // Se passou na validação, já atualizamos o campo no objeto
+            product.barcode = cleanBarcode;
+        }
+
+        // 3. Atualizando os outros campos
         if (name) product.name = name.trim();
         if (price !== undefined) product.price = parseFloat(price);
         if (cost_price !== undefined) product.cost_price = parseFloat(cost_price);
@@ -90,9 +150,9 @@ router.put('/products/:id', authenticateMiddleware, async (req, res) => {
         if (min_stock !== undefined) product.min_stock = parseInt(min_stock);
         if (expiration_date !== undefined) product.expiration_date = expiration_date;
         if (status) product.status = status.trim();
-        if (barcode !== undefined) product.barcode = barcode ? barcode.trim() : null;
         if (categoryId !== undefined) product.categoryId = categoryId;
 
+        // 4. Salva no banco de dados
         await product.save();
 
         res.json({ message: 'Produto atualizado com sucesso', product });

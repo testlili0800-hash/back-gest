@@ -1,43 +1,35 @@
-'use strict';
+// models/index.js
 
-const fs = require('fs');
-const path = require('path');
-const Sequelize = require('sequelize');
-const process = require('process');
-const basename = path.basename(__filename);
-const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.json')[env];
-const db = {};
+// 1. Importa a conexão
+const sequelize = require('../config/database'); 
 
-let sequelize;
-if (config.use_env_variable) {
-  sequelize = new Sequelize(process.env[config.use_env_variable], config);
-} else {
-  sequelize = new Sequelize(config.database, config.username, config.password, config);
-}
+// 2. Importa os modelos manualmente
+// (⚠️ Dica: Verifique se os nomes dos arquivos estão no plural ou singular, 
+// ex: './stores' ou './store'. O que importar aqui tem que bater com o nome do arquivo)
+const Store = require('./stores');
+const Employee = require('./employees');
+const Product = require('./products');
+const Sales = require('./sales');
+const Transactions = require('./transactions');
 
-fs
-  .readdirSync(__dirname)
-  .filter(file => {
-    return (
-      file.indexOf('.') !== 0 &&
-      file !== basename &&
-      file.slice(-3) === '.js' &&
-      file.indexOf('.test.js') === -1
-    );
-  })
-  .forEach(file => {
-    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
-    db[model.name] = model;
-  });
+// 3. Coloca TODOS os modelos juntos em um único objeto chamado 'db'
+const db = {
+  Store,
+  Employee,
+  Product,
+  Sales,
+  Transactions
+};
 
-Object.keys(db).forEach(modelName => {
-  if (db[modelName].associate) {
-    db[modelName].associate(db);
-  }
-});
+// 4. Executa as associações passando o objeto 'db' INTEIRO para todos eles!
+// Assim, o Employee enxerga a Store, a Store enxerga o Product, etc.
+if (db.Store.associate) db.Store.associate(db);
+if (db.Employee.associate) db.Employee.associate(db);
+if (db.Product.associate) db.Product.associate(db);
+if (db.Sales.associate) db.Sales.associate(db);
+if (db.Transactions.associate) db.Transactions.associate(db);
 
+// 5. Adiciona a conexão ao objeto e exporta tudo para o server.js
 db.sequelize = sequelize;
-db.Sequelize = Sequelize;
 
 module.exports = db;

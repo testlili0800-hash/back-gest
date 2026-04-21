@@ -10,8 +10,8 @@ const fs = require('fs');
 const db = require('./models');
 
 // ⚠️ MUDANÇA 2: Importando as rotas da nossa nova arquitetura de PDV/Varejo
-const storeRoutes = require('./routes/stores'); // (Antigo restaurants.js)
-const employeeRoutes = require('./routes/employees'); // (Antigo users.js)
+const storeRoutes = require('./routes/store'); // (Antigo restaurants.js)
+const employeeRoutes = require('./routes/employee'); // (Antigo users.js)
 const productRoutes = require('./routes/products');
 const salesRoutes = require('./routes/sales'); // PDV (Nova)
 const transactionRoutes = require('./routes/transactions'); // Financeiro (Nova)
@@ -60,7 +60,7 @@ db.sequelize.authenticate()
   .catch(err => console.error('❌ Error connecting to MySQL:', err));
 
 // Sincronizar modelos com o banco (alter: true não apaga seus dados ao reiniciar)
-db.sequelize.sync({ alter: true }).then(() => {
+db.sequelize.sync({ force: true }).then(() => {
   console.log('📦 Tables synchronized');
 });
 

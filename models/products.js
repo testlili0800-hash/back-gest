@@ -1,7 +1,7 @@
-const { Sequelize, DataTypes } = require('sequelize');
+'use strict';
+
+const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database.js');
-const Store = require('./stores.js'); // Mudamos de Restaurant para Store
-const Category = require('./categories.js'); // Produtos geralmente pertencem a categorias
 
 const Product = sequelize.define('Product', {
     name: {
@@ -9,12 +9,12 @@ const Product = sequelize.define('Product', {
         allowNull: false
     },
     price: {
-        type: DataTypes.DECIMAL(10, 2), // Preço de venda
+        type: DataTypes.DECIMAL(10, 2), 
         allowNull: false,
         defaultValue: 0.00
     },
     cost_price: {
-        type: DataTypes.DECIMAL(10, 2), // Preço de custo (usado para calcular o "Lucro Bruto" no Dashboard)
+        type: DataTypes.DECIMAL(10, 2), 
         allowNull: true,
         defaultValue: 0.00
     },
@@ -24,12 +24,12 @@ const Product = sequelize.define('Product', {
         defaultValue: 0
     },
     min_stock: {
-        type: DataTypes.INTEGER, // Dispara o alerta de "Estoque Baixo" no Dashboard
+        type: DataTypes.INTEGER, 
         allowNull: false,
         defaultValue: 5
     },
     expiration_date: {
-        type: DataTypes.DATEONLY, // Para o alerta de "Validade"
+        type: DataTypes.DATEONLY, 
         allowNull: true
     },
     barcode: {
@@ -40,32 +40,44 @@ const Product = sequelize.define('Product', {
     status: {
         type: DataTypes.STRING,
         allowNull: false,
-        defaultValue: 'Ativo' // Ativo ou Inativo
+        defaultValue: 'Ativo' 
+    },
+    // ✅ Adicionamos o categoryId de volta como uma coluna normal
+    // Assim a sua rota consegue buscar ele sem dar erro!
+    categoryId: {
+        type: DataTypes.INTEGER,
+        allowNull: true
     },
     created_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
-    },
-    categoryId: {
-        type: DataTypes.INTEGER,
-        allowNull: true,
-        references: {
-            model: Category,
-            key: 'id'
-        }
-    },
-    storeId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        references: {
-            model: Store,
-            key: 'id'
-        }
+        defaultValue: sequelize.literal('CURRENT_TIMESTAMP')
     }
 }, {
     tableName: 'products',
     timestamps: false
 });
+
+// ==========================================
+// BLOCO DE ASSOCIAÇÕES
+// ==========================================
+Product.associate = function(models) {
+    // Um Produto pertence a uma Loja (Store)
+    // O Sequelize vai criar o storeId automaticamente por causa dessa linha
+    Product.belongsTo(models.Store, {
+        foreignKey: 'storeId',
+        as: 'store'
+    });
+
+    // Quando você criar o seu models/category.js, você pode descomentar isso:
+    /*
+    if (models.Category) {
+        Product.belongsTo(models.Category, {
+            foreignKey: 'categoryId',
+            as: 'category'
+        });
+    }
+    */
+};
 
 module.exports = Product;

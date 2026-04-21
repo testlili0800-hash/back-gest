@@ -41,5 +41,13 @@ const Employee = sequelize.define('Employee', {
     tableName: 'employees',
     timestamps: false
 });
+// Dentro de models/employees.js
+Employee.associate = (models) => {
+  Employee.belongsTo(models.Store, {  // <-- Tem que ser models.Store
+    foreignKey: 'storeId',
+    as: 'store'
+  });
+};
+
 
 module.exports = Employee;
