@@ -9,16 +9,16 @@ const sequelize = require('../config/database');
 const Store = require('./stores');
 const Employee = require('./employees');
 const Product = require('./products');
-const Sales = require('./sales');
-const Transactions = require('./transactions');
+const Sale = require('./sales');
+const Transaction = require('./transactions');
 
 // 3. Coloca TODOS os modelos juntos em um único objeto chamado 'db'
 const db = {
   Store,
   Employee,
   Product,
-  Sales,
-  Transactions
+  Sale,
+  Transaction
 };
 
 // 4. Executa as associações passando o objeto 'db' INTEIRO para todos eles!
@@ -26,8 +26,8 @@ const db = {
 if (db.Store.associate) db.Store.associate(db);
 if (db.Employee.associate) db.Employee.associate(db);
 if (db.Product.associate) db.Product.associate(db);
-if (db.Sales.associate) db.Sales.associate(db);
-if (db.Transactions.associate) db.Transactions.associate(db);
+if (db.Sale.associate) db.Sales.associate(db);
+if (db.Transaction.associate) db.Transactions.associate(db);
 
 // 5. Adiciona a conexão ao objeto e exporta tudo para o server.js
 db.sequelize = sequelize;

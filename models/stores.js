@@ -77,13 +77,13 @@ Store.associate = function(models) {
   });
 
   // Uma Loja (Store) tem muitas Transações Financeiras (Transaction)
-  Store.hasMany(models.Transactions, { // ⚠️ Atenção: veja se no index.js você usou "Transaction" ou "Transactions"
+  Store.hasMany(models.Transaction, { // ⚠️ Atenção: veja se no index.js você usou "Transaction" ou "Transactions"
     foreignKey: 'storeId',
     as: 'transactions'
   });
 
   // Uma Loja (Store) tem muitas Vendas do PDV (Sale)
-  Store.hasMany(models.Sales, { // ⚠️ Atenção: veja se no index.js você usou "Sale" ou "Sales"
+  Store.hasMany(models.Sale, { // ⚠️ Atenção: veja se no index.js você usou "Sale" ou "Sales"
     foreignKey: 'storeId',
     as: 'sales'
   });

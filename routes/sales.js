@@ -51,7 +51,7 @@ router.post('/checkout', authenticateMiddleware, async (req, res) => {
         }, { transaction: t });
 
         // 3. Lança o valor automaticamente no Financeiro (Receita)
-        await Transaction.create({
+       const finance =  await Transaction.create({
             description: `Venda PDV #${sale.id}`,
             type: 'Receita',
             amount: totalAmount,
@@ -60,10 +60,16 @@ router.post('/checkout', authenticateMiddleware, async (req, res) => {
             storeId: req.store.id
         }, { transaction: t });
 
-        // Se tudo deu certo, confirma as mudanças no banco
+       if (sale && finance){
+         // Se tudo deu certo, confirma as mudanças no banco
         await t.commit();
+          res.status(201).json({ message: 'Venda finalizada com sucesso!', saleId: sale.id, total: totalAmount });
+       }
+       else{
+        console.log("falha ")
+       }
 
-        res.status(201).json({ message: 'Venda finalizada com sucesso!', saleId: sale.id, total: totalAmount });
+      
     } catch (err) {
         // Se deu qualquer erro (ex: falta de estoque), desfaz tudo!
         await t.rollback();
