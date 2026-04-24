@@ -87,6 +87,11 @@ Store.associate = function(models) {
     foreignKey: 'storeId',
     as: 'sales'
   });
+
+  Store.hasMany(models.CashShift, {
+    foreignKey: 'storeId',
+    as: 'cashShifts'
+});
 };
 
 // 3. Exporte o modelo pronto
