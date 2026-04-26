@@ -79,16 +79,40 @@ router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
         });
     }
 });
-// List all products for the authenticated store
+// List all products for the authenticated store (COM FILTRO DE BUSCA)
 router.get('/products', authenticateMiddleware, async (req, res) => {
     try {
+        // 1. Captura o que o usuário digitou na barra de pesquisa (ex: ?search=arroz)
+        const { search } = req.query;
+
+        // 2. Condição base: O produto SEMPRE tem que pertencer à loja logada
+        let whereCondition = { storeId: req.store.id };
+
+        // 3. O "Algoritmo" de Busca: Se o usuário enviou um texto, montamos o filtro
+        if (search) {
+            whereCondition = {
+                ...whereCondition, // Mantém a regra da loja
+                [Op.or]: [
+                    // O % significa "qualquer coisa antes ou depois". 
+                    // Ex: se digitar "roz", ele acha "Arroz Branco".
+                    { name: { [Op.like]: `%${search}%` } },
+                    
+                    // Permite que o operador "bipe" o código de barras no campo de busca também!
+                    { barcode: { [Op.like]: `%${search}%` } }
+                ]
+            };
+        }
+
         const products = await Product.findAll({
-            where: { storeId: req.store.id }, // Atualizado para storeId
+            where: whereCondition,
             attributes: [
                 'id', 'name', 'price', 'cost_price', 'quantity', 
                 'min_stock', 'expiration_date', 'status', 'barcode', 'categoryId', 'created_at'
-            ]
+            ],
+            // Organiza em ordem alfabética para a tela do PDV ficar mais limpa
+            order: [['name', 'ASC']] 
         });
+
         res.json(products);
     } catch (err) {
         console.error(err);
