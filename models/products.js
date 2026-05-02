@@ -69,6 +69,17 @@ Product.associate = function(models) {
         as: 'store'
     });
 
+    Product.belongsToMany(models.Promotion, {
+        through: 'promotion_products', // Deve ser o mesmo nome que você colocou lá!
+        as: 'promotions',
+        foreignKey: 'productId'
+    });
+
+    Product.belongsTo(models.Category, {
+        foreignKey: 'categoryId',
+        as: 'category'
+    });
+
     // Quando você criar o seu models/category.js, você pode descomentar isso:
     /*
     if (models.Category) {

@@ -17,6 +17,7 @@ const salesRoutes = require('./routes/sales'); // PDV (Nova)
 const transactionRoutes = require('./routes/transactions'); // Financeiro (Nova)
 const dashboardRoutes = require('./routes/dashboard'); // Indicadores (Nova)
 const cashShiftsRoutes = require('./routes/cashShifts');
+const promotionsRoutes = require('./routes/promotions')
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -77,6 +78,7 @@ app.use('/api', salesRoutes);
 app.use('/api/finance', transactionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/', cashShiftsRoutes);
+app.use('/api/', promotionsRoutes)
 
 // Route: Health check
 app.get('/health', (req, res) => {

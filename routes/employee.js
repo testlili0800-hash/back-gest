@@ -150,12 +150,11 @@ router.delete('/employees/:id', authenticateMiddleware, async (req, res) => {
             return res.status(404).json({ error: 'Colaborador não encontrado' });
         }
 
-        // Dica de Ouro para PDV: 
-        // Se quiser apenas desativar em vez de apagar do banco:
-        // employee.status = 'Inativo';
-        // await employee.save();
         
-        await employee.destroy();
+        employee.status = 'Inativo';
+        await employee.save();
+        
+       
 
         res.json({ message: 'Colaborador deletado com sucesso' });
     } catch (err) {

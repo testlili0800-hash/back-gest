@@ -206,7 +206,8 @@ router.delete('/products/:id', authenticateMiddleware, async (req, res) => {
             return res.status(404).json({ error: 'Produto não encontrado' });
         }
 
-        await product.destroy();
+        product.status = 'inativo';
+        await product.save();
 
         res.json({ message: 'Produto excluído com sucesso' });
     } catch (err) {
